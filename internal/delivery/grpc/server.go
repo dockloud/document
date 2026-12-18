@@ -9,27 +9,24 @@ import (
 	"github.com/dockloud/document/internal/delivery/grpc/auth"
 	"github.com/dockloud/document/internal/delivery/grpc/mapper"
 	"github.com/dockloud/document/internal/usecase/document"
-	serviceauth "github.com/dockloud/service-auth/core"
 	"github.com/dockloud/user-auth/pkg/transport/grpc/metadata"
 )
 
 var ErrNoUIDPassed = errors.New("no UID passed")
 var ErrAccessDeclined = errors.New("access declined")
-var LinkServicePrincipals = serviceauth.Principal{
-	KeyID:   "dck-link-v1",
-	Service: "dockloud-link",
-}
 
 type documentServer struct {
 	docv1.UnimplementedDocumentServiceServer
-	service *document.Service
-	logger  *log.Logger
+	service                *document.Service
+	logger                 *log.Logger
+	unsafeAccessPrincipals []auth.ServicePrincipal
 }
 
-func NewDocumentServer(service document.Service) docv1.DocumentServiceServer {
+func NewDocumentServer(service document.Service, unsafePrincipals []auth.ServicePrincipal) docv1.DocumentServiceServer {
 	return &documentServer{
-		service: &service,
-		logger:  log.Default(),
+		service:                &service,
+		logger:                 log.Default(),
+		unsafeAccessPrincipals: unsafePrincipals,
 	}
 }
 
@@ -156,7 +153,7 @@ func (s *documentServer) DeleteDocument(ctx context.Context, req *docv1.DeleteDo
 func (s *documentServer) GetUnsafeDocument(ctx context.Context, req *docv1.GetUnsafeDocumentRequest) (*docv1.GetUnsafeDocumentResponse, error) {
 	s.logger.Printf("Received GetUnsafeDocumentRequest %+v", req)
 
-	err := auth.IdentifyCallerService(ctx, LinkServicePrincipals)
+	err := auth.IdentifyCallerService(ctx, s.unsafeAccessPrincipals)
 	if err != nil {
 		return nil, ErrAccessDeclined
 	}
@@ -175,7 +172,7 @@ func (s *documentServer) GetUnsafeDocument(ctx context.Context, req *docv1.GetUn
 func (s *documentServer) UpdateUnsafeDocument(ctx context.Context, req *docv1.UpdateUnsafeDocumentRequest) (*docv1.UpdateUnsafeDocumentResponse, error) {
 	s.logger.Printf("Received UpdateUnsafeDocumentRequest %+v", req)
 
-	err := auth.IdentifyCallerService(ctx, LinkServicePrincipals)
+	err := auth.IdentifyCallerService(ctx, s.unsafeAccessPrincipals)
 	if err != nil {
 		return nil, ErrAccessDeclined
 	}
@@ -194,7 +191,7 @@ func (s *documentServer) UpdateUnsafeDocument(ctx context.Context, req *docv1.Up
 func (s *documentServer) DeleteUnsafeDocument(ctx context.Context, req *docv1.DeleteUnsafeDocumentRequest) (*docv1.DeleteUnsafeDocumentResponse, error) {
 	s.logger.Printf("Received DeleteUnsafeDocumentRequest %+v", req)
 
-	err := auth.IdentifyCallerService(ctx, LinkServicePrincipals)
+	err := auth.IdentifyCallerService(ctx, s.unsafeAccessPrincipals)
 	if err != nil {
 		return nil, ErrAccessDeclined
 	}

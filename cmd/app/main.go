@@ -59,7 +59,7 @@ func main() {
 		linkConf.ID: {
 			ID:      linkConf.ID,
 			Service: linkConf.Name,
-			Secret:  conf.JWT.GatewaySecret,
+			Secret:  conf.JWT.LinkSecret,
 		},
 	}
 	authInterceptor, err := auth.NewKeyringInterceptor(keyring)
@@ -73,7 +73,13 @@ func main() {
 	healthpb.RegisterHealthServer(grpcServer, healthServer)
 	healthServer.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
 
-	docv1.RegisterDocumentServiceServer(grpcServer, myserver.NewDocumentServer(*service))
+	unsafeAccessPrincipals := []auth.ServicePrincipal{
+		{ID: linkConf.ID, Name: linkConf.Name},
+	}
+	docv1.RegisterDocumentServiceServer(
+		grpcServer,
+		myserver.NewDocumentServer(*service, unsafeAccessPrincipals),
+	)
 	if err := grpcServer.Serve(listener); err != nil {
 		log.Fatalf("failed to serve: %v", err)
 	}

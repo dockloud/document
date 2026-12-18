@@ -9,10 +9,12 @@ import (
 
 var ErrValidationFailed = errors.New("validation failed")
 
-func IdentifyCallerService(ctx context.Context, expected serviceauth.Principal) error {
+func IdentifyCallerService(ctx context.Context, expected []ServicePrincipal) error {
 	actual, ok := serviceauth.PrincipalFromContext(ctx)
-	if !ok || actual != expected {
-		return ErrValidationFailed
+	for _, principal := range expected {
+		if !ok || PrincipalToDomain(actual) != principal {
+			return ErrValidationFailed
+		}
 	}
 	return nil
 }
